@@ -1,0 +1,168 @@
+
+# ==========================================
+# Python
+# ==========================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+
+# ==========================================
+# Virtual Environments
+# ==========================================
+
+.venv/
+venv/
+env/
+ENV/
+.virtualenv/
+.python-version
+
+# ==========================================
+# Packaging & Distribution
+# ==========================================
+
+*.whl
+*.tar.gz
+MANIFEST
+.installed.cfg
+
+# ==========================================
+# Testing & Coverage
+# ==========================================
+
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+nosetests.xml
+test-results/
+*.cover
+hypothesis/
+
+# ==========================================
+# Type Checking & Linting
+# ==========================================
+
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.pylint.d/
+
+# ==========================================
+# Jupyter Notebooks
+# ==========================================
+
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+jupyter_cache/
+
+# ==========================================
+# IDEs & Editors
+# ==========================================
+
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.spyderproject/
+.spyproject/
+
+# ==========================================
+# Operating System
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ==========================================
+# Deep Learning Artifacts
+# ==========================================
+
+# Model checkpoints
+checkpoints/
+models/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.h5
+*.hdf5
+*.keras
+*.model
+
+# NumPy arrays and datasets
+*.npy
+*.npz
+*.npz
+*.pkl
+*.pickle
+*.parquet
+*.tfrecord
+*.tfrecords
+
+# ==========================================
+# Training & Experiment Logs
+# ==========================================
+
+logs/
+runs/
+wandb/
+mlruns/
+tensorboard/
+lightning_logs/
+*.log
+
+# ==========================================
+# Profiling & Debugging
+# ==========================================
+
+.prof
+*.prof
+*.lprof
+profile/
+.profiler/
+
+# ==========================================
+# Temporary Files
+# ==========================================
+
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.cache
+.cache/
+
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
+
+.env
+.env.*
+!.env.example
+secrets.json
+credentials.json
