@@ -1,22 +1,91 @@
 import numpy as np
-import deep_build.arithmetic as arithmetic
+import deep_build.autograd as autograd
+from graphviz import Digraph
+
 
 class Tensor:
     def __init__(self, data, _op=None, requires_grad=False):
-        if isinstance(data, (list, np.ndarray)):
-            self.data = np.array(data)
-        else:
-            raise TypeError("Data must be a list or a numpy array.")
+        self.data = np.array(data, dtype=np.float64)
         self._op = _op
         self.requires_grad = requires_grad
-        self.grad = None if not requires_grad else np.zeros_like(self.data)
+        self.grad = None
+
+    def shape(self):
+        return self.data.shape 
+    
+    def ndim(self):
+        return self.data.ndim
+
+    def __neg__(self):
+        from deep_build.ops.arithmetic import Negation
+        return Negation(self).forward()
 
     def __add__(self, other):
-        other = other if isinstance(other, Tensor) else Tensor(other)
-        return arithmetic.Addition(self, other).forward()
+        from deep_build.ops.arithmetic import Addition
+        return Addition(self, other).forward()
 
     def __radd__(self, other):
-        return self.__add__(other)
+        return self + other
     
+    def __sub__(self, other):
+        from deep_build.ops.arithmetic import Subtraction
+        return Subtraction(self, other).forward()
+    
+    def __rsub__(self, other):
+        return other - self
+
+    def __mul__(self, other):
+        from deep_build.ops.arithmetic import Multiplication
+        return Multiplication(self, other).forward()
+
+    def __rmul__(self, other):
+        return self * other
+    
+    def __truediv__(self, other):
+        from deep_build.ops.arithmetic import Division
+        return Division(self, other).forward()
+
+    def __rtruediv__(self, other):
+        return other / self
+
+    def __pow__(self, power):
+        from deep_build.ops.arithmetic import Power
+        return Power(self, power).forward()
+
+    def __mod__(self, other):
+        from deep_build.ops.arithmetic import Modulus
+        return Modulus(self, other).forward()
+    
+    def abs(self):
+        from deep_build.ops.arithmetic import AbsoluteValue
+        return  AbsoluteValue(self).forward()
+
+    def accumulate_grad(self, grad):
+        if  not self.requires_grad:
+            return
+
+        if self.grad is None:
+            self.grad = Tensor(np.zeros_like(self.data))
+            
+        self.grad.data += grad
+
+        
+        
+    #local backward method to compute gradients for this tensor
+    def _backward(self):
+        if self._op is not None:
+            self._op.backward()
+
+    
+    #the function that intiate the backpropagation process
+    def backward(self, grad_output=None):
+        autograd.backward(self, grad_output)
+
+    def visualize(self):
+        dot = autograd.visualize(self)
+        return dot
+
+    def __repr__(self):
+        return f"Tensor(data={self.data}, requires_grad={self.requires_grad})"
     
 
