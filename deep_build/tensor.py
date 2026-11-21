@@ -1,5 +1,4 @@
 import numpy as np
-import deep_build.autograd as autograd
 from graphviz import Digraph
 
 
@@ -59,7 +58,24 @@ class Tensor:
     def abs(self):
         from deep_build.ops.arithmetic import AbsoluteValue
         return  AbsoluteValue(self).forward()
-
+    
+    #reduction operations
+    def sum(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Sum
+        return Sum(self, dim, keepdims).forward()
+    
+    def mean(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Mean
+        return Mean(self, dim, keepdims).forward()
+    
+    def min(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Min
+        return Min(self, dim, keepdims).forward()
+    
+    def max(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Max
+        return Max(self, dim, keepdims).forward()
+    
     def accumulate_grad(self, grad):
         if  not self.requires_grad:
             return
@@ -78,10 +94,12 @@ class Tensor:
 
     
     #the function that intiate the backpropagation process
-    def backward(self, grad_output=None):
-        autograd.backward(self, grad_output)
+    def backward(self, grad=None):
+        from deep_build import autograd
+        autograd.backward(self, grad)
 
     def visualize(self):
+        from deep_build import autograd
         dot = autograd.visualize(self)
         return dot
 

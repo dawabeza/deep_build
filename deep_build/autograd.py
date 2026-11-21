@@ -1,24 +1,27 @@
 from graphviz import Digraph
+from deep_build.tensor import Tensor
 
-def backward(tensor):
+def backward(tensor, grad=None):
     if tensor.shape() != ():
         raise RuntimeError("backward() can only be called on scalar tensors.")
+
+    tensor.grad = Tensor(1.0) if grad is None else grad
 
     visited = set()
     topo_order = []
 
     def dfs(node):
-        if node not in visited:
-            visited.add(node)
+        if id(node) not in visited:
+            visited.add(id(node))
             if node._op is not None:
-                for ch in tensor.children:
+                for ch in node._op.children:
                     dfs(ch)
             topo_order.append(node)
-    dfs(topo_order)
+    dfs(tensor)
 
     for node in reversed(topo_order):
-        node._backward()
-
+        if node._op is not None:
+            node._backward()
 
 def visualize(tensor):
     dot = Digraph(
