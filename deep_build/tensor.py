@@ -24,28 +24,32 @@ class Tensor:
         return Addition(self, other).forward()
 
     def __radd__(self, other):
-        return self + other
+        from deep_build.ops.arithmetic import Addition
+        return Addition(self, other).forward()
     
     def __sub__(self, other):
         from deep_build.ops.arithmetic import Subtraction
         return Subtraction(self, other).forward()
     
     def __rsub__(self, other):
-        return other - self
+        from deep_build.ops.arithmetic import Subtraction
+        return Subtraction(other, self).forward()
 
     def __mul__(self, other):
         from deep_build.ops.arithmetic import Multiplication
         return Multiplication(self, other).forward()
 
     def __rmul__(self, other):
-        return self * other
+        from deep_build.ops.arithmetic import Multiplication
+        return Multiplication(self, other).forward()
     
     def __truediv__(self, other):
         from deep_build.ops.arithmetic import Division
         return Division(self, other).forward()
 
     def __rtruediv__(self, other):
-        return other / self
+        from deep_build.ops.arithmetic import Division
+        return Division(other, self).forward()
 
     def __pow__(self, power):
         from deep_build.ops.arithmetic import Power

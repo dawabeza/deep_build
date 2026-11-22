@@ -101,7 +101,7 @@ class Division:
         
     def backward(self):
         if self.a.requires_grad:
-            self.a.accumulate_grad(-1 / self.b.data * self.out.grad.data)
+            self.a.accumulate_grad(1 / self.b.data * self.out.grad.data)
         if self.b.requires_grad:
             self.b.accumulate_grad(-self.a.data / (self.b.data ** 2) * self.out.grad.data)
 
@@ -143,7 +143,7 @@ class AbsoluteValue:
     def forward(self):
         requires_grad = any(c.requires_grad for c in self.children)
         self.out = Tensor(
-            self.a.data ** self.b.data,
+            np.abs(self.a.data),
             _op=self if requires_grad else None,
             requires_grad=requires_grad
         )
@@ -167,7 +167,7 @@ class Modulus:
     def forward(self):
         requires_grad = any(c.requires_grad for c in self.children)
         self.out = Tensor(
-            self.a.data ** self.b.data,
+            self.a.data % self.b.data,
             _op=self if requires_grad else None,
             requires_grad=requires_grad
         )
@@ -192,7 +192,7 @@ class Negation:
     def forward(self):
         requires_grad = any(c.requires_grad for c in self.children)
         self.out = Tensor(
-            self.a.data ** self.b.data,
+            -self.a.data,
             _op=self if requires_grad else None,
             requires_grad=requires_grad
         )
