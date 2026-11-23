@@ -15,6 +15,9 @@ class Exponent:
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(self.out.data * self.out.grad.data)
+    
+    def __repr__(self):
+        return "Exponent"
 
 class Log:
     def __init__(self, a):
@@ -29,6 +32,9 @@ class Log:
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(1 / self.a.data * self.out.grad.data)
+    
+    def __repr__(self):
+        return "Log"
 
 class Sin:
     def __init__(self, a):
@@ -43,6 +49,10 @@ class Sin:
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(np.cos(self.a.data) * self.out.grad.data)
+    
+    def __repr__(self):
+        return "Sin"
+
 class Cos:
     def __init__(self, a):
         self.a = a if isinstance(a, Tensor) else Tensor(a)
@@ -56,6 +66,9 @@ class Cos:
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(-np.sin(self.a.data) * self.out.grad.data)
+    
+    def __repr__(self):
+        return "Cos"
 
 class Tan:
     def __init__(self, a):
@@ -70,5 +83,8 @@ class Tan:
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(1 / (np.cos(self.a.data) ** 2) * self.out.grad.data)
+    
+    def __repr__(self):
+        return "Tan"
 
 

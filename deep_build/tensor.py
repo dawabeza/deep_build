@@ -111,6 +111,34 @@ class Tensor:
         from deep_build.ops.math import Tan
         return Tan(self).forward()
     
+    #shape related function
+    def reshape(self, shape):
+        from deep_build.ops.shape import Reshape
+        return Reshape(self, shape).forward()
+    
+    def view(self, shape):
+        from deep_build.ops.shape import View
+        return View(self, shape).forward()
+    
+    def squeeze(self, dim=None):
+        from deep_build.ops.shape import Squeeze
+        return Squeeze(self, dim).forward()
+    
+    def unsqueeze(self, dim):
+        from deep_build.ops.shape import Unsqueeze
+        return Unsqueeze(self, dim).forward()
+    
+    def transpose(self, dim1, dim2):
+        from deep_build.ops.shape import Transpose
+        return Transpose(self, dim1, dim2).forward()
+    
+    def flatten(self, start_dim=0, end_dim=-1):
+        from deep_build.ops.shape import Flatten
+        return Flatten(self, start_dim, end_dim).forward()
+    
+    def permute(self, dims):
+        from deep_build.ops.shape import Permute
+        return Permute(self, dims).forward()
     
     #autograd related
     def accumulate_grad(self, grad):
