@@ -22,7 +22,8 @@ class Sum:
                 grad = np.expand_dims(self.out.grad.data, axis=self.dim)
             else:
                 grad = self.out.grad.data
-
+            
+            #1 for each element
             self.a.accumulate_grad(np.ones_like(self.a.data) * grad)
 
     def __repr__(self):
@@ -48,7 +49,8 @@ class Mean:
                 grad = np.expand_dims(self.out.grad.data, axis=self.dim)
             else:
                 grad = self.out.grad.data
-
+            
+            #derivative of mean: 1 / n, where n is the number of elements in the sum
             self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * np.ones_like(self.a.data) * grad)    
 
     def __repr__(self):
@@ -74,11 +76,42 @@ class Var:
                 grad = np.expand_dims(self.out.grad.data, axis=self.dim)
             else:
                 grad = self.out.grad.data
-
-            self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * np.ones_like(self.a.data) * grad)    
+            
+            #derivative of variance: 2 / n * (x - mean), where n is the number of elements in the sum
+            self.a.accumulate_grad(2 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * (self.a.data - np.mean(self.a.data, axis=self.dim, keepdims=True)) * grad)    
 
     def __repr__(self):
         return f"Var: {self.dim}"
+
+class Std:
+    def __init__(self, a, dim, keepdims):
+        self.a = a if isinstance(a, Tensor) else Tensor(a)
+        self.dim = dim
+        self.keepdims = keepdims
+        self.children = [self.a]
+
+    def forward(self):
+        data = np.std(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
+        return self.out
+        
+    def backward(self):
+        if self.a.requires_grad:
+            if self.dim is None:
+                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
+                data_out = np.broadcast_to(self.out.data, self.a.data.shape)
+            elif not self.keepdims:
+                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
+                data_out = np.expand_dims(self.out.data, axis=self.dim)
+            else:
+                grad = self.out.grad.data
+                data_out = self.out.data
+            
+            #derivative of std: 1 / n * (x - mean) * 1 / std, where n is the number of elements in the sum
+            self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * (self.a.data - np.mean(self.a.data, axis=self.dim, keepdims=True)) * (1 / data_out) * grad)    
+
+    def __repr__(self):
+        return f"Std: {self.dim}"
 
 
 class Min:

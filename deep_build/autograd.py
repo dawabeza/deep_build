@@ -1,6 +1,19 @@
 from graphviz import Digraph
 from deep_build.tensor import Tensor
 
+
+
+
+def build_graph(data, operation):
+    requires_grad = any(c.requires_grad for c in operation.children) and GradState.enabled
+    out = Tensor(
+        data,
+        _op=operation if requires_grad else None,
+        requires_grad=requires_grad
+    )
+
+    return out
+
 def backward(tensor, grad=None):
     if tensor.shape() != ():
         raise RuntimeError("backward() can only be called on scalar tensors.")
@@ -104,16 +117,6 @@ def visualize(tensor):
         )
 
     return dot
-
-def build_graph(data, operation):
-    requires_grad = any(c.requires_grad for c in operation.children) and GradState.enabled
-    out = Tensor(
-        data,
-        _op=operation if requires_grad else None,
-        requires_grad=requires_grad
-    )
-
-    return out
 
 
 class GradState:

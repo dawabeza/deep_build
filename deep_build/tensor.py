@@ -72,13 +72,23 @@ class Tensor:
         from deep_build.ops.reduction import Mean
         return Mean(self, dim, keepdims).forward()
     
+    def var(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Var
+        return Var(self, dim, keepdims).forward()
+    
+    def std(self, dim=None, keepdims=False):
+        from deep_build.ops.reduction import Std
+        return Std(self, dim, keepdims).forward()
+    
     def min(self, dim=None, keepdims=False):
         from deep_build.ops.reduction import Min
-        return Min(self, dim, keepdims).forward()
+        values, indices = Min(self, dim, keepdims).forward()
+        return values, indices
     
     def max(self, dim=None, keepdims=False):
         from deep_build.ops.reduction import Max
-        return Max(self, dim, keepdims).forward()
+        values, indices = Max(self, dim, keepdims).forward()
+        return values, indices
     
     def accumulate_grad(self, grad):
         if  not self.requires_grad:
