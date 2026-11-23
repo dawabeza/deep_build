@@ -22,15 +22,25 @@ def backward(tensor, grad=None):
 
     visited = set()
     topo_order = []
+    stack = [(tensor, False)]
 
-    def dfs(node):
-        if id(node) not in visited:
+    while stack:
+        node, expanded = stack.pop()
+
+        if id(node) in visited:
+            continue
+
+        if expanded:
             visited.add(id(node))
-            if node._op is not None:
-                for ch in node._op.children:
-                    dfs(ch)
             topo_order.append(node)
-    dfs(tensor)
+
+        else:
+            stack.append((node, True))
+
+            if node._op is not None:
+                for ch in reversed(node._op.children):
+                    if id(ch) not in visited:
+                        stack.append((ch, False))
 
     for node in reversed(topo_order):
         if node._op is not None:
