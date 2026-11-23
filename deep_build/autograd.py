@@ -105,3 +105,26 @@ def visualize(tensor):
 
     return dot
 
+def build_graph(data, operation):
+    requires_grad = any(c.requires_grad for c in operation.children) and GradState.enabled
+    out = Tensor(
+        data,
+        _op=operation if requires_grad else None,
+        requires_grad=requires_grad
+    )
+
+    return out
+
+
+class GradState:
+    enabled = True
+
+class no_grad:
+    def __enter__(self):
+        self.prev = GradState.enabled
+        GradState.enabled = False
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        GradState.enabled = self.prev
+        return False

@@ -1,6 +1,7 @@
 import numpy as np
 from  deep_build.tensor import Tensor
 from deep_build.ops.broadcast import Broadcast, broadcast_tensors
+from deep_build.autograd import build_graph
 
 class Addition:
     def __init__(self, a, b):
@@ -10,13 +11,8 @@ class Addition:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data + self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = self.a.data + self.b.data
+        self.out = build_graph(data, self)
         return self.out
 
     def backward(self):
@@ -37,12 +33,8 @@ class Multiplication:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data * self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
+        data = self.a.data * self.b.data
+        self.out = build_graph(data, self)
 
         return self.out
         
@@ -65,13 +57,8 @@ class Subtraction:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data - self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = self.a.data - self.b.data
+        self.out = build_graph(data, self)
         return self.out
         
     def backward(self):
@@ -90,13 +77,8 @@ class Division:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data / self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = self.a.data / self.b.data
+        self.out = build_graph(data, self)
         return self.out
         
     def backward(self):
@@ -116,15 +98,9 @@ class Power:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data ** self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = self.a.data ** self.b.data
+        self.out = build_graph(data, self)
         return self.out
-        
         
     def backward(self):
         if self.a.requires_grad:
@@ -141,19 +117,14 @@ class AbsoluteValue:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            np.abs(self.a.data),
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
+        data = np.abs(self.a.data)
+        self.out = build_graph(data, self)
         return self.out
-        
-        
+
     def backward(self):
         if self.a.requires_grad:
             self.a.accumulate_grad(np.sign(self.a.data) * self.out.grad.data)
-    
+
     def __repr__(self):
         return "AbsoluteValue"
 
@@ -165,15 +136,9 @@ class Modulus:
         self.children = [self.a, self.b]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data % self.b.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = self.a.data % self.b.data
+        self.out = build_graph(data, self)
         return self.out
-
         
     def backward(self):
         if self.a.requires_grad:
@@ -190,13 +155,8 @@ class Negation:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            -self.a.data,
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = -self.a.data
+        self.out = build_graph(data, self)
         return self.out
         
     def backward(self):

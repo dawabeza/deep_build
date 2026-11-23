@@ -1,6 +1,6 @@
 from deep_build.tensor import Tensor
 import numpy as np
-
+from deep_build.autograd import build_graph
 
 class Sum:
     def __init__(self, a, dim, keepdims):
@@ -10,13 +10,8 @@ class Sum:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data.sum(self.dim, keepdims=self.keepdims),
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-        
+        data = np.sum(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
         return self.out
         
     def backward(self):
@@ -41,13 +36,8 @@ class Mean:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data.mean(self.dim, keepdims=self.keepdims),
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = np.mean(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
         return self.out
         
     def backward(self):
@@ -64,6 +54,32 @@ class Mean:
     def __repr__(self):
         return f"Mean: {self.dim}"
 
+class Var:
+    def __init__(self, a, dim, keepdims):
+        self.a = a if isinstance(a, Tensor) else Tensor(a)
+        self.dim = dim
+        self.keepdims = keepdims
+        self.children = [self.a]
+
+    def forward(self):
+        data = np.var(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
+        return self.out
+        
+    def backward(self):
+        if self.a.requires_grad:
+            if self.dim is None:
+                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
+            elif not self.keepdims:
+                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
+            else:
+                grad = self.out.grad.data
+
+            self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * np.ones_like(self.a.data) * grad)    
+
+    def __repr__(self):
+        return f"Var: {self.dim}"
+
 
 class Min:
     def __init__(self, a, dim, keepdims):
@@ -73,13 +89,8 @@ class Min:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data.min(self.dim, keepdims=self.keepdims),
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = np.min(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
         self.min_indices = self.a.data.argmin(self.dim, keepdims=True)
         return self.out, self.min_indices   
         
@@ -104,13 +115,8 @@ class Max:
         self.children = [self.a]
 
     def forward(self):
-        requires_grad = any(c.requires_grad for c in self.children)
-        self.out = Tensor(
-            self.a.data.max(self.dim, keepdims=self.keepdims),
-            _op=self if requires_grad else None,
-            requires_grad=requires_grad
-        )
-
+        data = np.max(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        self.out = build_graph(data, self)
         self.max_indices = self.a.data.argmax(self.dim, keepdims=True)
         return self.out, self.max_indices   
         
@@ -121,7 +127,7 @@ class Max:
                 np.put_along_axis(grad, self.max_indices.flatten(), 1, axis=None)
             else:
                 np.put_along_axis(grad, self.max_indices, 1, axis=self.dim)
-                
+
             self.a.accumulate_grad(grad)
 
     def __repr__(self):

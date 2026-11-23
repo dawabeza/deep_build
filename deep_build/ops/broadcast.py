@@ -1,5 +1,6 @@
 from deep_build.tensor import Tensor
 import numpy as np
+from deep_build.autograd import build_graph
 
 class Broadcast:
     def __init__(self, tensor, target_shape):
@@ -8,11 +9,8 @@ class Broadcast:
         self.children = [self.tensor]
 
     def forward(self):
-        self.out = Tensor(np.broadcast_to(self.tensor.data, self.target_shape))
-        if any(c.requires_grad for c in self.children):
-            self.out.requires_grad = True
-            self.out._op = self
-
+        data = np.broadcast_to(self.tensor.data, self.target_shape)
+        self.out = build_graph(data, self)
         return self.out
         
 
