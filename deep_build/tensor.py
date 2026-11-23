@@ -90,6 +90,29 @@ class Tensor:
         values, indices = Max(self, dim, keepdims).forward()
         return values, indices
     
+    #mathematical functions
+    def exp(self):
+        from deep_build.ops.math import Exponent
+        return Exponent(self).forward()
+    
+    def log(self):
+        from deep_build.ops.math import Log
+        return Log(self).forward()
+    
+    def sin(self):
+        from deep_build.ops.math import Sin
+        return Sin(self).forward()
+    
+    def cos(self):
+        from deep_build.ops.math import Cos
+        return Cos(self).forward()
+    
+    def tan(self):
+        from deep_build.ops.math import Tan
+        return Tan(self).forward()
+    
+    
+    #autograd related
     def accumulate_grad(self, grad):
         if  not self.requires_grad:
             return
