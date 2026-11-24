@@ -4,7 +4,7 @@ from graphviz import Digraph
 
 class Tensor:
     def __init__(self, data, _op=None, requires_grad=False):
-        self.data = np.array(data, dtype=np.float64)
+        self.data = np.array(data, dtype=data.dtype if hasattr(data, 'dtype') else np.float64)
         self._op = _op
         self.requires_grad = requires_grad
         self.grad = None
@@ -59,9 +59,38 @@ class Tensor:
         from deep_build.ops.arithmetic import Modulus
         return Modulus(self, other).forward()
     
+    def __abs__(self):
+        from deep_build.ops.arithmetic import AbsoluteValue
+        return AbsoluteValue(self).forward()
+    
     def abs(self):
         from deep_build.ops.arithmetic import AbsoluteValue
         return  AbsoluteValue(self).forward()
+    
+    #comparison operations
+    def __gt__(self, other):
+        from deep_build.ops.compare import GreaterThan
+        return GreaterThan(self, other).forward()
+    
+    def __lt__(self, other):
+        from deep_build.ops.compare import LessThan
+        return LessThan(self, other).forward()
+    
+    def __eq__(self, other):
+        from deep_build.ops.compare import Equal
+        return Equal(self, other).forward()
+    
+    def __ne__(self, other):
+        from deep_build.ops.compare import NotEqual
+        return NotEqual(self, other).forward()
+    
+    def __ge__(self, other):
+        from deep_build.ops.compare import GreaterEqual
+        return GreaterEqual(self, other).forward()
+    
+    def __le__(self, other):
+        from deep_build.ops.compare import LessEqual
+        return LessEqual(self, other).forward()
     
     #reduction operations
     def sum(self, dim=None, keepdims=False):
@@ -139,6 +168,23 @@ class Tensor:
     def permute(self, dims):
         from deep_build.ops.shape import Permute
         return Permute(self, dims).forward()
+    
+    #indexing operations
+    def __getitem__(self, index):
+        from deep_build.ops.indexing import Indexing
+        return Indexing(self, index).forward()
+
+    def __setitem__(self, index, value):
+        from deep_build.ops.indexing import set_item
+        set_item(self, index, value)
+    
+    def split(self, split_size_or_split_pos, dim=0):
+        from deep_build.ops.indexing import Split
+        return Split(self, split_size_or_split_pos, dim).forward()
+    
+    def gather(self, index, dim):
+        from deep_build.ops.indexing import Gather
+        return Gather(self, index, dim).forward()
     
     #autograd related
     def accumulate_grad(self, grad):
