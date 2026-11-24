@@ -241,6 +241,11 @@ class Tensor:
         from deep_build.ops.logical import XOR
         return XOR(self, other).forward()
     
+    #linear algebra operations
+    def __matmul__(self, other):
+        from deep_build.ops.linalg import MatMul
+        return MatMul(self, other).forward()
+    
     #autograd related
     def accumulate_grad(self, grad):
         if  not self.requires_grad:
