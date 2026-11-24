@@ -92,6 +92,52 @@ class Tensor:
         from deep_build.ops.compare import LessEqual
         return LessEqual(self, other).forward()
     
+    #logical operations
+    def __and__(self, other):
+        from deep_build.ops.bitwise import And
+        return And(self, other).forward()
+    
+    def __rand__(self, other):
+        from deep_build.ops.bitwise import And
+        return And(other, self).forward()
+    
+    def __or__(self, other):
+        from deep_build.ops.bitwise import Or
+        return Or(self, other).forward()
+    
+    def __ror__(self, other):
+        from deep_build.ops.bitwise import Or
+        return Or(other, self).forward()
+    
+    def __xor__(self, other):
+        from deep_build.ops.bitwise import Xor
+        return Xor(self, other).forward()
+    
+    def __rxor__(self, other):
+        from deep_build.ops.bitwise import Xor
+        return Xor(other, self).forward()
+    
+    def __lshift__(self, other):
+        from deep_build.ops.bitwise import LeftShift
+        return LeftShift(self, other).forward()
+    
+    def __rlshift__(self, other):
+        from deep_build.ops.bitwise import LeftShift
+        return LeftShift(other, self).forward()
+    
+    def __rshift__(self, other):
+        from deep_build.ops.bitwise import RightShift
+        return RightShift(self, other).forward()
+    
+    def __rrshift__(self, other):
+        from deep_build.ops.bitwise import RightShift
+        return RightShift(other, self).forward()
+    
+    def __invert__(self):
+        from deep_build.ops.bitwise import Not
+        return Not(self).forward()
+    
+    
     #reduction operations
     def sum(self, dim=None, keepdims=False):
         from deep_build.ops.reduction import Sum
@@ -178,13 +224,22 @@ class Tensor:
         from deep_build.ops.indexing import set_item
         set_item(self, index, value)
     
-    def split(self, split_size_or_split_pos, dim=0):
-        from deep_build.ops.indexing import Split
-        return Split(self, split_size_or_split_pos, dim).forward()
+    #logical operators
+    def logical_and(self, other):
+        from deep_build.ops.logical import AND
+        return AND(self, other).forward()
     
-    def gather(self, index, dim):
-        from deep_build.ops.indexing import Gather
-        return Gather(self, index, dim).forward()
+    def logical_or(self, other):
+        from deep_build.ops.logical import OR
+        return OR(self, other).forward()
+    
+    def logical_not(self):
+        from deep_build.ops.logical import NOT
+        return NOT(self).forward()
+    
+    def logical_xor(self, other):
+        from deep_build.ops.logical import XOR
+        return XOR(self, other).forward()
     
     #autograd related
     def accumulate_grad(self, grad):
