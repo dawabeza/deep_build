@@ -17,9 +17,11 @@ class Addition:
 
     def backward(self):
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data)
+            out_grad = self.out.grad.data
+            self.a.accumulate_grad(out_grad)
         if self.b.requires_grad:
-           self.b.accumulate_grad(self.out.grad.data)
+            out_grad = self.out.grad.data
+            self.b.accumulate_grad(out_grad)
 
     def __repr__(self):
         return "Addition"
@@ -39,11 +41,11 @@ class Multiplication:
         return self.out
         
     def backward(self):
+        a_data, b_data, out_grad = self.a.data, self.b.data, self.out.grad.data
         if self.a.requires_grad:
-            #extracting upstream gradient then deposit to its child nodes
-            self.a.accumulate_grad(self.b.data * self.out.grad.data)
+            self.a.accumulate_grad(b_data * out_grad)
         if self.b.requires_grad:
-            self.b.accumulate_grad(self.a.data * self.out.grad.data)
+            self.b.accumulate_grad(a_data * out_grad)
 
     def __repr__(self):
         return "Multiplication"
@@ -63,9 +65,11 @@ class Subtraction:
         
     def backward(self):
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data)
+            out_grad = self.out.grad.data
+            self.a.accumulate_grad(out_grad)
         if self.b.requires_grad:
-            self.b.accumulate_grad(-1 * self.out.grad.data)
+            out_grad = self.out.grad.data
+            self.b.accumulate_grad(-1 * out_grad)
     def __repr__(self):
         return "Subtraction"
 
@@ -82,10 +86,11 @@ class Division:
         return self.out
         
     def backward(self):
+        a_data, b_data, out_grad = self.a.data, self.b.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(1 / self.b.data * self.out.grad.data)
+            self.a.accumulate_grad(1 / b_data * out_grad)
         if self.b.requires_grad:
-            self.b.accumulate_grad(-self.a.data / (self.b.data ** 2) * self.out.grad.data)
+            self.b.accumulate_grad(-a_data / (b_data ** 2) * out_grad)
 
     def __repr__(self):
         return "Division"
@@ -103,10 +108,11 @@ class Power:
         return self.out
         
     def backward(self):
+        a_data, b_data, out_grad = self.a.data, self.b.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.b.data * (self.a.data ** (self.b.data - 1)) * self.out.grad.data)
+            self.a.accumulate_grad(b_data * (a_data ** (b_data - 1)) * out_grad)
         if self.b.requires_grad:
-            self.b.accumulate_grad((self.a.data ** self.b.data) * np.log(self.a.data) * self.out.grad.data)
+            self.b.accumulate_grad((a_data ** b_data) * np.log(a_data) * out_grad)
 
     def __repr__(self):
         return "Power"
@@ -122,8 +128,9 @@ class AbsoluteValue:
         return self.out
 
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(np.sign(self.a.data) * self.out.grad.data)
+            self.a.accumulate_grad(np.sign(a_data) * out_grad)
 
     def __repr__(self):
         return "AbsoluteValue"
@@ -141,10 +148,11 @@ class Modulus:
         return self.out
         
     def backward(self):
+        a_data, b_data, out_grad = self.a.data, self.b.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data)
+            self.a.accumulate_grad(out_grad)
         if self.b.requires_grad:
-            self.b.accumulate_grad(-np.floor_divide(self.a.data, self.b.data) * self.out.grad.data)
+            self.b.accumulate_grad(-np.floor_divide(a_data, b_data) * out_grad)
             
     def __repr__(self):
         return "Modulus"
@@ -160,8 +168,9 @@ class Negation:
         return self.out
         
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(-1 * self.out.grad.data)
+            self.a.accumulate_grad(-1 * out_grad)
 
     def __repr__(self):
         return "Negation"

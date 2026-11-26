@@ -15,9 +15,10 @@ class Indexing:
        return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.tensor.requires_grad:
             grad = np.zeros_like(self.tensor.data)
-            np.add.at(grad, self.index, self.out.grad.data)
+            np.add.at(grad, self.index, out_grad)
             self.tensor.accumulate_grad(grad)
     
     def __repr__(self):

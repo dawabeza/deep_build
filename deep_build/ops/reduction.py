@@ -15,16 +15,17 @@ class Sum:
         return self.out
         
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad: #here if no keep dims, we shoud reshape it back for making it right for broadcasting
             if self.dim is None:
-                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
+                out_grad = np.broadcast_to(out_grad, a_data.shape)
             elif not self.keepdims:
-                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
             else:
-                grad = self.out.grad.data
+                out_grad = self.out.grad.data
             
             #1 for each element
-            self.a.accumulate_grad(np.ones_like(self.a.data) * grad)
+            self.a.accumulate_grad(np.ones_like(self.a.data) * out_grad)
 
     def __repr__(self):
         return f"Sum: {self.dim}"
@@ -42,16 +43,15 @@ class Mean:
         return self.out
         
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
             if self.dim is None:
-                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
+                out_grad = np.broadcast_to(out_grad, a_data.shape)
             elif not self.keepdims:
-                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
-            else:
-                grad = self.out.grad.data
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
             
             #derivative of mean: 1 / n, where n is the number of elements in the sum
-            self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * np.ones_like(self.a.data) * grad)    
+            self.a.accumulate_grad(1 / np.ones_like(a_data).sum(self.dim, keepdims=True) * np.ones_like(a_data) * out_grad)    
 
     def __repr__(self):
         return f"Mean: {self.dim}"
@@ -69,16 +69,15 @@ class Var:
         return self.out
         
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
             if self.dim is None:
-                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
+                out_grad = np.broadcast_to(out_grad, a_data.shape)
             elif not self.keepdims:
-                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
-            else:
-                grad = self.out.grad.data
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
             
             #derivative of variance: 2 / n * (x - mean), where n is the number of elements in the sum
-            self.a.accumulate_grad(2 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * (self.a.data - np.mean(self.a.data, axis=self.dim, keepdims=True)) * grad)    
+            self.a.accumulate_grad(2 / np.ones_like(a_data).sum(self.dim, keepdims=True) * (a_data - np.mean(a_data, axis=self.dim, keepdims=True)) * out_grad)    
 
     def __repr__(self):
         return f"Var: {self.dim}"
@@ -96,19 +95,17 @@ class Std:
         return self.out
         
     def backward(self):
+        a_data, out_data, out_grad = self.a.data, self.out.data, self.out.grad.data
         if self.a.requires_grad:
             if self.dim is None:
-                grad = np.broadcast_to(self.out.grad.data, self.a.data.shape)
-                data_out = np.broadcast_to(self.out.data, self.a.data.shape)
+                out_grad = np.broadcast_to(out_grad, a_data.shape)
+                out_data = np.broadcast_to(out_data, a_data.shape)
             elif not self.keepdims:
-                grad = np.expand_dims(self.out.grad.data, axis=self.dim)
-                data_out = np.expand_dims(self.out.data, axis=self.dim)
-            else:
-                grad = self.out.grad.data
-                data_out = self.out.data
-            
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
+                out_data = np.expand_dims(out_data, axis=self.dim)
+
             #derivative of std: 1 / n * (x - mean) * 1 / std, where n is the number of elements in the sum
-            self.a.accumulate_grad(1 / np.ones_like(self.a.data).sum(self.dim, keepdims=True) * (self.a.data - np.mean(self.a.data, axis=self.dim, keepdims=True)) * (1 / data_out) * grad)    
+            self.a.accumulate_grad(1 / np.ones_like(a_data).sum(self.dim, keepdims=True) * (a_data - np.mean(a_data, axis=self.dim, keepdims=True)) * (1 / out_data) * out_grad)    
 
     def __repr__(self):
         return f"Std: {self.dim}"
@@ -128,12 +125,16 @@ class Min:
         return self.out, self.min_indices   
         
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            grad = np.zeros_like(self.a.data)
+            grad = np.zeros_like(a_data)
             if self.dim is None:
-                np.put_along_axis(grad, self.min_indices.flatten(), 1, axis=None)
+                np.put_along_axis(grad, self.min_indices.flatten(), out_grad, axis=None)
+            elif not self.keepdims:
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
+                np.put_along_axis(grad, self.min_indices, out_grad, axis=self.dim)
             else:
-                np.put_along_axis(grad, self.min_indices, 1, axis=self.dim)
+                 np.put_along_axis(grad, self.min_indices, out_grad, axis=self.dim)
 
             self.a.accumulate_grad(grad)
 
@@ -154,12 +155,16 @@ class Max:
         return self.out, self.max_indices   
         
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            grad = np.zeros_like(self.a.data)
+            grad = np.zeros_like(a_data)
             if self.dim is None:
-                np.put_along_axis(grad, self.max_indices.flatten(), 1, axis=None)
+                np.put_along_axis(grad, self.max_indices.flatten(), out_grad, axis=None)
+            elif not self.keepdims:
+                out_grad = np.expand_dims(out_grad, axis=self.dim)
+                np.put_along_axis(grad, self.max_indices, out_grad, axis=self.dim)
             else:
-                np.put_along_axis(grad, self.max_indices, 1, axis=self.dim)
+                np.put_along_axis(grad, self.max_indices, out_grad, axis=self.dim)
 
             self.a.accumulate_grad(grad)
 

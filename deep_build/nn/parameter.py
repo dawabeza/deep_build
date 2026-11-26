@@ -1,0 +1,11 @@
+from deep_build.tensor import Tensor
+
+
+class Parameter(Tensor):
+    def __init__(self, data):
+        super().__init__(data, requires_grad=True)
+
+    def __repr__(self):
+        return f"Parameter({self.data})"
+    
+

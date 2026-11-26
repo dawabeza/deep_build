@@ -8,7 +8,10 @@ class Tensor:
         self._op = _op
         self.requires_grad = requires_grad
         self.grad = None
+    
 
+    def numpy(self):
+        return self.data
     def shape(self):
         return self.data.shape 
     
@@ -92,7 +95,7 @@ class Tensor:
         from deep_build.ops.compare import LessEqual
         return LessEqual(self, other).forward()
     
-    #logical operations
+    #bitwise operations
     def __and__(self, other):
         from deep_build.ops.bitwise import And
         return And(self, other).forward()
@@ -206,6 +209,12 @@ class Tensor:
     def transpose(self, dim1, dim2):
         from deep_build.ops.shape import Transpose
         return Transpose(self, dim1, dim2).forward()
+    
+    def t(self):
+        from deep_build.ops.shape import Transpose
+        if len(self.shape()) != 2:
+            raise ValueError("t() is only supported for 2D tensors")
+        return Transpose(self, 0, 1).forward()
     
     def flatten(self, start_dim=0, end_dim=-1):
         from deep_build.ops.shape import Flatten

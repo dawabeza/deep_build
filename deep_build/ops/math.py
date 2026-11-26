@@ -13,8 +13,9 @@ class Exponent:
         return self.out
     
     def backward(self):
+        out_data, out_grad = self.out.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.data * self.out.grad.data)
+            self.a.accumulate_grad(out_data * out_grad)
     
     def __repr__(self):
         return "Exponent"
@@ -30,8 +31,9 @@ class Log:
         return self.out
     
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(1 / self.a.data * self.out.grad.data)
+            self.a.accumulate_grad(1 / a_data * out_grad)
     
     def __repr__(self):
         return "Log"
@@ -47,8 +49,9 @@ class Sin:
         return self.out
     
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(np.cos(self.a.data) * self.out.grad.data)
+            self.a.accumulate_grad(np.cos(a_data) * out_grad)
     
     def __repr__(self):
         return "Sin"
@@ -64,8 +67,9 @@ class Cos:
         return self.out
     
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(-np.sin(self.a.data) * self.out.grad.data)
+            self.a.accumulate_grad(-np.sin(a_data) * out_grad)
     
     def __repr__(self):
         return "Cos"
@@ -81,8 +85,9 @@ class Tan:
         return self.out
     
     def backward(self):
+        a_data, out_grad = self.a.data, self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(1 / (np.cos(self.a.data) ** 2) * self.out.grad.data)
+            self.a.accumulate_grad(1 / (np.cos(a_data) ** 2) * out_grad)
     
     def __repr__(self):
         return "Tan"

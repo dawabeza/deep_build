@@ -15,9 +15,10 @@ class Broadcast:
         
 
     def backward(self):
+        out_grad = self.out.grad.data
         if self.tensor.requires_grad:
             #reduce all the broadcasted dimensions and consider which dimensions to keep!
-            grad_input = np.sum(self.out.grad.data, axis=tuple(i for i in range(self.out.ndim() - self.tensor.ndim())))
+            grad_input = np.sum(out_grad, axis=tuple(i for i in range(self.out.ndim() - self.tensor.ndim())))
             grad_input = np.sum(grad_input, axis=tuple(i for i, s in enumerate(self.tensor.shape()) if s == 1), keepdims=True)
             self.tensor.accumulate_grad(grad_input)
 

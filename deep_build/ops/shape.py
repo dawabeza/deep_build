@@ -14,8 +14,10 @@ class Reshape:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
+
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data.reshape(self.a.shape()))
+            self.a.accumulate_grad(out_grad.reshape(self.a.shape()))
     
     def __repr__(self):
         return f"Reshape: {self.shape}"
@@ -32,8 +34,9 @@ class View:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data.reshape(self.a.shape()))
+            self.a.accumulate_grad(out_grad.reshape(self.a.shape()))
     
     def __repr__(self):
         return f"View: {self.shape}"
@@ -50,8 +53,9 @@ class Squeeze:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data.reshape(self.a.shape()))
+            self.a.accumulate_grad(out_grad.reshape(self.a.shape()))
     
     def __repr__(self):
         return f"Squeeze: {self.dim}"
@@ -68,8 +72,9 @@ class Unsqueeze:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data.squeeze(self.dim))
+            self.a.accumulate_grad(out_grad.squeeze(self.dim))
     
     def __repr__(self):
         return f"Unsqueeze: {self.dim}"
@@ -87,8 +92,9 @@ class Transpose:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
-            self.a.accumulate_grad(self.out.grad.data.swapaxes(self.dim1, self.dim2))
+            self.a.accumulate_grad(out_grad.swapaxes(self.dim1, self.dim2))
     
     def __repr__(self):
         return f"Transpose: {self.dim1}, {self.dim2}"
@@ -106,9 +112,10 @@ class Permute:
         return self.out
     
     def backward(self):
+        out_grad = self.out.grad.data
         if self.a.requires_grad:
             inverse_dims = np.argsort(self.dims)
-            self.a.accumulate_grad(self.out.grad.data.transpose(inverse_dims))
+            self.a.accumulate_grad(out_grad.transpose(inverse_dims))
     
     def __repr__(self):
         return f"Permute: {self.dims}"
