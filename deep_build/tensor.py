@@ -4,7 +4,11 @@ from graphviz import Digraph
 
 class Tensor:
     def __init__(self, data, _op=None, requires_grad=False):
-        self.data = np.array(data, dtype=data.dtype if hasattr(data, 'dtype') else np.float64)
+        if isinstance(data, np.ndarray):
+            self.data = data
+        else:
+            self.data = np.array(data, dtype=np.float64)
+            
         self._op = _op
         self.requires_grad = requires_grad
         self.grad = None
@@ -12,6 +16,7 @@ class Tensor:
 
     def numpy(self):
         return self.data
+
     def shape(self):
         return self.data.shape 
     
@@ -254,6 +259,27 @@ class Tensor:
     def __matmul__(self, other):
         from deep_build.ops.linalg import MatMul
         return MatMul(self, other).forward()
+    
+    #neural network activations
+    def relu(self):
+        from deep_build.ops.activations import ReLU
+        return ReLU(self).forward()
+    
+    def lrelu(self, negative_slope=0.01):
+        from deep_build.ops.activations import LeakyReLU
+        return LeakyReLU(self, negative_slope).forward()
+    
+    def sigmoid(self):
+        from deep_build.ops.activations import Sigmoid
+        return Sigmoid(self).forward()
+    
+    def tanh(self):
+        from deep_build.ops.activations import Tanh
+        return Tanh(self).forward()
+    
+    def gelu(self):
+        from deep_build.ops.activations import GELU
+        return GELU(self).forward()
     
     #autograd related
     def accumulate_grad(self, grad):
