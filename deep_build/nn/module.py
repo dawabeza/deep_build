@@ -1,4 +1,3 @@
-from deep_build.tensor import Tensor
 from deep_build.nn.parameter import Parameter
 
 class Module:
@@ -45,9 +44,11 @@ class Module:
     def train(self):
         for module in self._modules.values():
             module.training = True
+        self.training = True
     
     def eval(self):
         for module in self._modules.values():
             module.training = False
+        self.training = False
 
     

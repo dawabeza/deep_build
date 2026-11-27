@@ -6,7 +6,7 @@ import torch.nn as nn
 
 from deep_build.tensor import Tensor
 from deep_build.nn.parameter import Parameter
-from deep_build.nn.modules.linear import Linear
+from deep_build.nn.linear import Linear
 
 
 DTYPE = torch.float64
