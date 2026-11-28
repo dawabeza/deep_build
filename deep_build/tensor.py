@@ -155,9 +155,9 @@ class Tensor:
         from deep_build.ops.reduction import Mean
         return Mean(self, dim, keepdims).forward()
     
-    def var(self, dim=None, keepdims=False):
+    def var(self, dim=None, keepdims=False, correction=0):
         from deep_build.ops.reduction import Var
-        return Var(self, dim, keepdims).forward()
+        return Var(self, dim, keepdims, correction).forward()
     
     def std(self, dim=None, keepdims=False):
         from deep_build.ops.reduction import Std

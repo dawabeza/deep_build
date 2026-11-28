@@ -1,3 +1,4 @@
+from tkinter import N
 from deep_build.tensor import Tensor
 import numpy as np
 from deep_build.autograd import build_graph
@@ -57,14 +58,15 @@ class Mean:
         return f"Mean: {self.dim}"
 
 class Var:
-    def __init__(self, a, dim, keepdims):
+    def __init__(self, a, dim, keepdims, correction=0):
         self.a = a if isinstance(a, Tensor) else Tensor(a)
         self.dim = dim
         self.keepdims = keepdims
+        self.correction = correction
         self.children = [self.a]
 
     def forward(self):
-        data = np.var(self.a.data, axis=self.dim, keepdims=self.keepdims)
+        data = np.var(self.a.data, axis=self.dim, keepdims=self.keepdims, ddof=self.correction)
         self.out = build_graph(data, self)
         return self.out
         
@@ -77,7 +79,8 @@ class Var:
                 out_grad = np.expand_dims(out_grad, axis=self.dim)
             
             #derivative of variance: 2 / n * (x - mean), where n is the number of elements in the sum
-            self.a.accumulate_grad(2 / np.ones_like(a_data).sum(self.dim, keepdims=True) * (a_data - np.mean(a_data, axis=self.dim, keepdims=True)) * out_grad)    
+            N = 2 / np.ones_like(a_data).sum(self.dim, keepdims=True) - self.correction
+            self.a.accumulate_grad(N * (a_data - np.mean(a_data, axis=self.dim, keepdims=True)) * out_grad)    
 
     def __repr__(self):
         return f"Var: {self.dim}"
