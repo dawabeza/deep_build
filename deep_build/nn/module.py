@@ -14,6 +14,18 @@ class Module:
             
         object.__setattr__(self, name, value)
     
+    def add_module(self, name, module):
+        self._modules[name] = module   
+
+    def remove_module(self, name):
+        del self._modules[name]
+    
+    def state_dict(self):
+        state = self._parameters.copy()
+        for name, module in self._modules.items():
+            state.update({f"{name}.{key}": value for key, value in module.state_dict().items()})
+        return state
+
     def parameters(self):
         for param in self._parameters.values():
             yield param
@@ -30,9 +42,8 @@ class Module:
             for param_name, param_value in module.named_parameters():
                 yield f"{name}.{param_name}", param_value
     
-    def forward(self):
+    def forward(self,  *args, **kwargs):
         raise NotImplementedError
-
     
     def __call__(self, *args, **kwargs):
         return self.forward(*args, **kwargs)
@@ -42,13 +53,14 @@ class Module:
             parameter.grad = None
     
     def train(self):
-        for module in self._modules.values():
-            module.training = True
         self.training = True
+        for module in self._modules.values():
+            module.train()
+        
     
     def eval(self):
-        for module in self._modules.values():
-            module.training = False
         self.training = False
+        for module in self._modules.values():
+            module.eval()
 
     
