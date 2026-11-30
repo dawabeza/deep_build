@@ -108,3 +108,45 @@ class Tanh:
     
     def __repr__(self):
         return f"Tanh"
+
+class LogSoftmax:
+    def __init__(self, a, dim=-1):
+        self.a = a if isinstance(a, Tensor) else Tensor(a)
+        self.dim = dim
+        self.children = [self.a]
+    
+    def forward(self):
+        shifted_data = self.a.data - self.a.data.max(axis=self.dim, keepdims=True)
+        data = shifted_data - np.log(np.sum(np.exp(shifted_data), axis=self.dim, keepdims=True))
+        self.out = build_graph(data, self)
+        return self.out
+    
+    def backward(self):
+        #derivative = kronecker_delta(x) - softmax(x)
+        out_data, out_grad = self.out.data, self.out.grad.data
+        if self.a.requires_grad:
+            self.a.accumulate_grad(out_grad - np.exp(out_data) * np.sum(out_grad, axis=self.dim, keepdims=True))
+
+    def __repr__(self):
+        return f"LogSoftmax"
+
+
+class Softmax:
+    def __init__(self, a, dim=-1):
+        self.a = a if isinstance(a, Tensor) else Tensor(a)
+        self.dim = dim
+        self.children = [self.a]
+    
+    def forward(self):
+        shifted_exp = np.exp(self.a.data - np.max(self.a.data, self.dim, keepdims=True))
+        data = shifted_exp / np.sum(shifted_exp, axis=self.dim, keepdims=True)
+        self.out = build_graph(data, self)
+        return self.out
+    
+    def backward(self):
+        out_data, out_grad = self.out.data, self.out.grad.data
+        if self.a.requires_grad:
+            self.a.accumulate_grad(out_data * (out_grad - np.sum(out_grad * out_data, axis=self.dim, keepdims=True)))
+    
+    def __repr__(self):
+        return f"Softmax"

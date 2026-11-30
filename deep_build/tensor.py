@@ -281,6 +281,14 @@ class Tensor:
         from deep_build.ops.activations import GELU
         return GELU(self).forward()
     
+    def log_softmax(self, dim=-1):
+        from deep_build.ops.activations import LogSoftmax
+        return LogSoftmax(self, dim).forward()
+    
+    def softmax(self, dim=-1):
+        from deep_build.ops.activations import Softmax
+        return Softmax(self, dim).forward()
+    
     #autograd related
     def accumulate_grad(self, grad):
         if  not self.requires_grad:

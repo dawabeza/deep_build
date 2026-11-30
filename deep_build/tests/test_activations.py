@@ -533,3 +533,215 @@ def test_activation_composition():
     tloss.backward()
 
     assert_grad_close(x, tx)
+
+
+
+import numpy as np
+import pytest
+import torch
+
+from deep_build.tensor import Tensor
+
+
+# --------------------------------------------------
+# Softmax forward
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "shape, dim",
+    [
+        ((2, 3), 0),
+        ((2, 3), 1),
+        ((2, 3), -1),
+        ((2, 3, 4), 0),
+        ((2, 3, 4), 1),
+        ((2, 3, 4), -1),
+        ((2, 3, 4, 5), -2),
+    ]
+)
+def test_softmax_forward(shape, dim):
+    np.random.seed(42)
+    data = np.random.randn(*shape)
+
+    x = Tensor(data)
+    actual = x.softmax(dim=dim).numpy()
+
+    tx = torch.tensor(data, dtype=torch.float64)
+    expected = torch.softmax(tx, dim=dim).numpy()
+
+    assert actual.shape == data.shape
+    np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-9)
+
+
+# --------------------------------------------------
+# Log-softmax forward
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "shape, dim",
+    [
+        ((2, 3), 0),
+        ((2, 3), 1),
+        ((2, 3), -1),
+        ((2, 3, 4), 0),
+        ((2, 3, 4), 1),
+        ((2, 3, 4), -1),
+        ((2, 3, 4, 5), -2),
+    ]
+)
+def test_log_softmax_forward(shape, dim):
+    np.random.seed(42)
+    data = np.random.randn(*shape)
+
+    x = Tensor(data)
+    actual = x.log_softmax(dim=dim).numpy()
+
+    tx = torch.tensor(data, dtype=torch.float64)
+    expected = torch.log_softmax(tx, dim=dim).numpy()
+
+    assert actual.shape == data.shape
+    np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-9)
+
+
+# --------------------------------------------------
+# Softmax backward
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "shape, dim",
+    [
+        ((2, 3), 0),
+        ((2, 3), 1),
+        ((2, 3, 4), 0),
+        ((2, 3, 4), 1),
+        ((2, 3, 4), -1),
+        ((2, 3, 4, 5), -2),
+    ]
+)
+def test_softmax_backward(shape, dim):
+    np.random.seed(42)
+    data = np.random.randn(*shape)
+    upstream = np.random.randn(*shape)
+
+    # deep_build
+    x = Tensor(data, requires_grad=True)
+    y = x.softmax(dim=dim)
+
+    loss = (y * Tensor(upstream)).sum()
+    loss.backward()
+
+    actual_grad = x.grad.numpy()
+
+    # PyTorch
+    tx = torch.tensor(data, dtype=torch.float64, requires_grad=True)
+    ty = torch.softmax(tx, dim=dim)
+
+    tloss = (ty * torch.tensor(upstream, dtype=torch.float64)).sum()
+    tloss.backward()
+
+    expected_grad = tx.grad.numpy()
+
+    np.testing.assert_allclose(
+        actual_grad, expected_grad, rtol=1e-7, atol=1e-9
+    )
+
+
+# --------------------------------------------------
+# Log-softmax backward
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "shape, dim",
+    [
+        ((2, 3), 0),
+        ((2, 3), 1),
+        ((2, 3, 4), 0),
+        ((2, 3, 4), 1),
+        ((2, 3, 4), -1),
+        ((2, 3, 4, 5), -2),
+    ]
+)
+def test_log_softmax_backward(shape, dim):
+    np.random.seed(42)
+    data = np.random.randn(*shape)
+    upstream = np.random.randn(*shape)
+
+    # deep_build
+    x = Tensor(data, requires_grad=True)
+    y = x.log_softmax(dim=dim)
+
+    loss = (y * Tensor(upstream)).sum()
+    loss.backward()
+
+    actual_grad = x.grad.numpy()
+
+    # PyTorch
+    tx = torch.tensor(data, dtype=torch.float64, requires_grad=True)
+    ty = torch.log_softmax(tx, dim=dim)
+
+    tloss = (ty * torch.tensor(upstream, dtype=torch.float64)).sum()
+    tloss.backward()
+
+    expected_grad = tx.grad.numpy()
+
+    np.testing.assert_allclose(
+        actual_grad, expected_grad, rtol=1e-7, atol=1e-9
+    )
+
+
+# --------------------------------------------------
+# Numerical stability
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "activation",
+    ["softmax", "log_softmax"]
+)
+def test_softmax_numerical_stability(activation):
+    data = np.array([
+        [1000.0, 1001.0, 1002.0],
+        [-1000.0, -1001.0, -1002.0],
+    ])
+
+    x = Tensor(data)
+    actual = getattr(x, activation)(dim=-1).numpy()
+
+    tx = torch.tensor(data, dtype=torch.float64)
+    expected = getattr(torch.nn.functional, activation)(tx, dim=-1).numpy()
+
+    assert np.all(np.isfinite(actual))
+
+    np.testing.assert_allclose(
+        actual, expected, rtol=1e-7, atol=1e-9
+    )
+
+
+# --------------------------------------------------
+# Probability properties
+# --------------------------------------------------
+
+def test_softmax_probability_properties():
+    data = np.random.randn(3, 4, 5)
+
+    y = Tensor(data).softmax(dim=-1).numpy()
+
+    assert np.all(y >= 0)
+    assert np.all(y <= 1)
+
+    np.testing.assert_allclose(
+        y.sum(axis=-1),
+        np.ones((3, 4)),
+        atol=1e-12
+    )
+
+
+def test_log_softmax_probability_properties():
+    data = np.random.randn(3, 4, 5)
+
+    y = Tensor(data).log_softmax(dim=-1).numpy()
+
+    np.testing.assert_allclose(
+        np.exp(y).sum(axis=-1),
+        np.ones((3, 4)),
+        atol=1e-12
+    )
