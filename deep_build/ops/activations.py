@@ -1,5 +1,5 @@
 from deep_build.tensor import Tensor
-from deep_build.autograd import build_graph
+from deep_build.autograd import build_graph, no_grad
 import numpy as np
 
 
@@ -74,7 +74,8 @@ class Sigmoid:
         self.children = [self.a]
     
     def forward(self):
-        data = 1 / (1 + np.exp(-self.a.data))
+        #stable sigmoid calculation
+        data = 0.5 * (1.0 + np.tanh(0.5 * self.a.data))
         self.out = build_graph(data, self)
         return self.out
     
@@ -150,3 +151,44 @@ class Softmax:
     
     def __repr__(self):
         return f"Softmax"
+
+class BCEWithLogits:
+    def __init__(self, pred, target, reduction="mean"):
+        self.pred = pred if isinstance(pred, Tensor) else Tensor(pred)
+        self.target = target if isinstance(target, Tensor) else Tensor(target)
+
+        self.reduction = reduction
+        self.children = [self.pred, self.target]
+    
+    def forward(self):
+        if not isinstance(self.pred, Tensor) or not isinstance(self.target, Tensor):
+            raise TypeError("Both pred and target must be Tensor objects")
+    
+        if np.any((self.target.data < 0) | (self.target.data > 1)):
+            raise ValueError("Target values must be between 0 and 1")
+        
+
+        with no_grad():
+            loss = (self.pred.relu() - 
+                    self.pred * self.target + 
+                    (1 + (-self.pred.abs()).exp()).log())
+
+            if self.reduction == "mean":
+                loss = loss.mean()
+            elif self.reduction == "sum":
+                loss = loss.sum()
+        
+        self.out = build_graph(loss.data, self)
+        return self.out
+    
+    def backward(self):
+        if self.pred.requires_grad:
+            out_grad = self.out.grad.data
+            sigmoid = self.pred.sigmoid()
+            grad = (sigmoid.data - self.target.data)
+            if self.reduction == "mean":
+                grad /= self.pred.data.size
+            self.pred.accumulate_grad(grad * out_grad)
+    
+    def __repr__(self):
+        return f"BCEWithLogits"
