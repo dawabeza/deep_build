@@ -18,8 +18,8 @@ class MatMul:
     
     def backward(self):
         #we are taking into account the broadcasting in the batched matrix multiplication
+        a_data, b_data, out_data, out_grad = self.a.data, self.b.data, self.out.data, self.out.grad.data
         if self.a.requires_grad:
-            a_data, b_data, out_data, out_grad = self.a.data, self.b.data, self.out.data, self.out.grad.data
             grad = out_grad @ b_data.swapaxes(-1, -2)
             grad = np.sum(grad, axis=tuple(i for i in range(self.out.ndim() - self.a.ndim())))
             grad = np.sum(grad, axis=tuple(i for i, s in enumerate(self.a.shape()) if s == 1), keepdims=True)
