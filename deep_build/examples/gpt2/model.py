@@ -5,6 +5,7 @@ from deep_build.nn.normalization import LayerNorm
 from deep_build.nn.containers import ModuleList, Sequential
 from deep_build.nn.embedding import Embedding
 from deep_build.tensor import Tensor
+from deep_build.nn.activations import GELU
 
 import numpy as np
 
@@ -56,10 +57,15 @@ class FeedForward(Module):
         self.config = config
         self.c_fc = Linear(config.n_embed, 4 * config.n_embed)
         self.c_proj = Linear(4 * config.n_embed, config.n_embed)
+
     
     def forward(self, x):
-        x = self.c_fc(x)
-        x = self.c_proj(x)
+        x = Sequential([
+            self.c_fc,
+            GELU(),
+            self.c_proj
+        ])()
+
         self.out = x
         return self.out
 
@@ -69,12 +75,12 @@ class Block(Module):
         self.config = config
         self.attn = CausalSelfAttention(config)
         self.mlp = CausalSelfAttention(config)
-        self.ln_1 = LayerNorm(config.n_embed)
-        self.ln_2 = LayerNorm(config.n_embed)
+        self.ln_1 = LayerNorm((config.n_embed,))
+        self.ln_2 = LayerNorm((config.n_embed,))
     
     def forward(self, x):
         x = x + self.attn(self.ln_1(x))
-        x = x + self.mlp(self.ln_1(x))
+        x = x + self.mlp(self.ln_2(x))
         self.out = x
         return self.out
 
@@ -89,8 +95,13 @@ class GPT2Model(Module):
 
     
     def forward(self, x):
+        if x.ndim() != 2:
+            raise ValueError("please provide a schema of (B, T)")
+        B, T = x.shape()
         token_emb = self.wte(x)
-        pos_emb = self.wpe(Tensor(np.arange(self.config.block_size)))
+        pos_emb = self.wpe(Tensor(np.arange(T)))
+        print("embedding works well")
+
         x = token_emb + pos_emb
         x = self.h(x)
         self.out = x
@@ -101,14 +112,20 @@ class GPT2LMHead(Module):
         super().__init__()
         self.config = config
         self.transformer = GPT2Model(config)
-        self.ln_f = LayerNorm(config.n_embed)
+        self.ln_f = LayerNorm((config.n_embed,))
         self.lm_head = Linear(config.n_embed, config.vocab_size, bias=False)
         #weight tying!
         self.lm_head.weight = self.transformer.wte.weight
 
     def forward(self, x):
-        x = self.transformer(self.ln_f(x))
-        logits = self.lm_head(x)
+        print("forwarding just started")
+        logits = Sequential([
+            self.transformer,
+            self.ln_f,
+            self.lm_head
+        ])(x)
+        print("layer spits out the output")
+
         self.out = logits
         return self.out
 
