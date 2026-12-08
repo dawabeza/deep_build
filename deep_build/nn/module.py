@@ -4,6 +4,7 @@ class Module:
     def __init__(self):
         self._parameters = {}
         self._modules = {}
+        self.buffer = {}
         self.training = True
     
     def __setattr__(self, name, value):
@@ -56,7 +57,7 @@ class Module:
         self.training = True
         for module in self._modules.values():
             module.train()
-        
+            
     
     def eval(self):
         self.training = False

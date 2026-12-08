@@ -12,10 +12,10 @@ class Linear(Module):
         self.bias = Parameter(np.random.randn(out_features)) if bias else None
     
     def forward(self, x):
-        result = x @ self.weight.t()
+        self.out = x @ self.weight.t()
         if self.bias is not None:
-            result += self.bias
-        return result
+            self.out += self.bias
+        return self.out
     
     def __repr__(self):
         return f"Linear(in_features={self.in_features}, out_features={self.out_features})"

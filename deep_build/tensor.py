@@ -229,6 +229,10 @@ class Tensor:
         from deep_build.ops.shape import Permute
         return Permute(self, dims).forward()
     
+    def contiguous(self):
+        self.data = np.ascontiguousarray(self.data)
+        return self
+
     #indexing operations
     def __getitem__(self, index):
         from deep_build.ops.indexing import Indexing
@@ -237,7 +241,7 @@ class Tensor:
     def __setitem__(self, index, value):
         from deep_build.ops.indexing import set_item
         set_item(self, index, value)
-    
+        
     #logical operators
     def logical_and(self, other):
         from deep_build.ops.logical import AND
