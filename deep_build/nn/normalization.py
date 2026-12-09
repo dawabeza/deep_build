@@ -8,8 +8,8 @@ class LayerNorm(Module):
         super().__init__()
         self.normalized_shape = normalized_shape if isinstance(normalized_shape, tuple) else (normalized_shape,)
         self.eps = eps
-        self.gamma = Parameter(np.ones(self.normalized_shape))
-        self.beta = Parameter(np.zeros(self.normalized_shape))
+        self.weight = Parameter(np.ones(self.normalized_shape))
+        self.bias = Parameter(np.zeros(self.normalized_shape))
     
     def forward(self, x):
         if len(self.normalized_shape) > len(x.shape()):
@@ -27,7 +27,7 @@ class LayerNorm(Module):
         x_norm = (x - mean) / ((var + self.eps) ** 0.5)
         
         # Scale and shift
-        return self.gamma * x_norm + self.beta
+        return self.weight * x_norm + self.bias
 
 
 class BatchNorm1d(Module):

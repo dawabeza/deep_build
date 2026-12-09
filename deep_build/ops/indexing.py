@@ -1,6 +1,8 @@
 from deep_build.tensor import Tensor
 from deep_build.autograd import build_graph
+from deep_build.autograd import GradState
 import numpy as np
+
 
 
 class Indexing:
@@ -27,7 +29,8 @@ class Indexing:
 
 
 def set_item(tensor, index, value):
-    if tensor.requires_grad:
+
+    if tensor.requires_grad and GradState.enabled:
         raise  RuntimeError("can't modify a tensor which requires a gradient inplace")
     
     if isinstance(value, (Tensor)):

@@ -42,6 +42,15 @@ class Module:
         for name, module in self._modules.items():
             for param_name, param_value in module.named_parameters():
                 yield f"{name}.{param_name}", param_value
+
+    def named_modules(self):
+        for name, module in self._modules.items():
+            yield name, module
+
+        for name, module in self._modules.items():
+            for child_name, child_value in module.named_modules():
+                yield f"{name}.{child_name}", child_value
+
     
     def forward(self,  *args, **kwargs):
         raise NotImplementedError

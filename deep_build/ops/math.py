@@ -6,7 +6,7 @@ class Exponent:
     def __init__(self, a):
         self.a = a if isinstance(a, Tensor) else Tensor(a)
         self.children = [self.a]
-    
+
     def forward(self):
         data = np.exp(self.a.data)
         self.out = build_graph(data, self)
