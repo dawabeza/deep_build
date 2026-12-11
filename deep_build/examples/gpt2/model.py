@@ -8,7 +8,11 @@ from deep_build.tensor import Tensor
 from deep_build.nn.activations import GELU
 from deep_build.nn.regularization import Dropout
 from deep_build.autograd import no_grad
+from transformers import AutoTokenizer, AutoModelForCausalLM
+from deep_build.nn.helper_functions import multinomial
+from deep_build.nn.helper_functions import top_k
 import numpy as np
+import torch
 
 @dataclass
 class GPT2Config:
@@ -40,7 +44,7 @@ class CausalSelfAttention(Module):
         v = v.view((B, T, self.config.n_head, C // self.config.n_head)).transpose(1, 2)
 
         dk = self.config.n_embed // self.config.n_head
-        print("dk", dk)
+
         #attn and attention mask
         attn_weight = q @ k.transpose(-1, -2) * (dk ** -0.5)
         attn_weight.data = np.where(self.mask[:T, :T] == 0, float("-inf"), attn_weight.data)
@@ -138,7 +142,7 @@ class GPT2LMHead(Module):
         if model not in ["gpt2", "gpt2-medium", "gpt2-large", "gpt2-xl"]:
             raise ValueError(f"unsupported model '{model}' ")
         from transformers import AutoModelForCausalLM
-        imported_model = AutoModelForCausalLM.from_pretrained(model)
+        imported_model = AutoModelForCausalLM.from_pretrained(model, low_cpu_mem_usage=True)
         imported_state = imported_model.state_dict()
 
         my_model = cls(config)
@@ -163,8 +167,35 @@ class GPT2LMHead(Module):
 
         self.out = logits
         return self.out
-
     
+    def generate(self, prompt="hi how are you", model="gpt2", k=50, temperature=1.0, max_tokens=10):
+        tokenizer = AutoTokenizer.from_pretrained(model)
+        tokens = tokenizer.encode(prompt)
+        tokens = Tensor(np.expand_dims(np.array(tokens), 0))
+
+
+
+        with no_grad():
+            for _ in range(max_tokens):
+                logits = self.forward(tokens)
+                #applying temperature here
+                logits = logits / temperature
+                #selecting top_k indices
+                torch_logits = torch.tensor(logits.data)
+                torch_top_logits, torch_top_indices = torch.topk(torch_logits, 50)
+                top_logits, top_indices = top_k(logits.data, k, dim=-1)
+                top_k_probs = Tensor(top_logits).softmax()
+                target_probs = top_k_probs[:, -1, :]
+                next_top = multinomial(target_probs.data, 1)
+                next_token = np.take_along_axis(top_indices[:, -1, :], next_top)
+                tokens.data = np.concat((tokens.data, next_token), axis=1)
+        return tokens
+
+
+            
+
+
+                
 
 
 
