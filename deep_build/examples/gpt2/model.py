@@ -138,7 +138,6 @@ class GPT2LMHead(Module):
     
     @classmethod
     def from_pretrained(cls, config, model):
-        print("model is importing right now")
         if model not in ["gpt2", "gpt2-medium", "gpt2-large", "gpt2-xl"]:
             raise ValueError(f"unsupported model '{model}' ")
         from transformers import AutoModelForCausalLM
