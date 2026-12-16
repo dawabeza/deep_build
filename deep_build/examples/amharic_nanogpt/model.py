@@ -8,19 +8,12 @@ from deep_build.tensor import Tensor
 from deep_build.nn.activations import GELU
 from deep_build.nn.regularization import Dropout
 from deep_build.autograd import no_grad
-from transformers import AutoTokenizer, AutoModelForCausalLM
 from deep_build.nn.helper_functions import multinomial
 from deep_build.nn.helper_functions import top_k
+from deep_build.examples.amharic_nanogpt.config import GPTConfig
 import numpy as np
 import torch
 
-@dataclass
-class GPT2Config:
-    n_layer: int = 12
-    n_head: int = 12
-    n_embed: int = 768
-    vocab_size: int = 50257
-    block_size: int = 1024
 
 class CausalSelfAttention(Module):
     def __init__(self, config):
@@ -99,7 +92,7 @@ class Block(Module):
         return self.out
 
 
-class GPT2Model(Module):
+class GPTModel(Module):
     def __init__(self, config):
         super().__init__()
         self.config = config
@@ -127,31 +120,25 @@ class GPT2Model(Module):
         self.out = x
         return self.out
 
-class GPT2LMHead(Module):
+class GPTLMHead(Module):
     def __init__(self, config):
         super().__init__()
         self.config = config
-        self.transformer = GPT2Model(config)
+        self.transformer = GPTModel(config)
         self.lm_head = Linear(config.n_embed, config.vocab_size, bias=False)
         #weight tying!
         self.lm_head.weight = self.transformer.wte.weight
 
     
     def forward(self, x):
-
         x = self.transformer(x)
         logits = self.lm_head(x)
 
         self.out = logits
         return self.out
     
-    def generate(self, prompt="hi how are you", model="gpt2", k=50, temperature=1.0, max_tokens=10):
-        tokenizer = AutoTokenizer.from_pretrained(model)
-        tokens = tokenizer.encode(prompt)
+    def generate(self, tokens, model="gpt2", k=50, temperature=1.0, max_tokens=10):
         tokens = Tensor(np.expand_dims(np.array(tokens), 0))
-
-
-
         with no_grad():
             for _ in range(max_tokens):
                 logits = self.forward(tokens)

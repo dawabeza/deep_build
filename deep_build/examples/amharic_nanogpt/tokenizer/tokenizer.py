@@ -1,13 +1,17 @@
 import re
 import json
+from collections import Counter
+import heapq
+
 
 class Tokenizer:
     def __init__(self, vocab_size, special_tokens=None):
         self.vocab_size = vocab_size
         self.vocab = []
+        self.base_vocab = {}
         self.merges = {}
 
-        self.special_tokens = special_tokens or {}
+        self.special_tokens = special_tokens or []
         self.trained = False
 
         # Escape special tokens and prioritize longer tokens.
@@ -34,68 +38,123 @@ class Tokenizer:
 
         self.pattern = re.compile(self.str_pattern, re.UNICODE)
 
-    def _merge(self, merge_candidates , pair, new_idx):
-        merged_tokens  = []
 
-        for tokens in merge_candidates:
-            if len(tokens) == 1:
-                merged_tokens.append(tokens)
-                continue
+    def _get_stats(self, sequences):
+        stats = Counter()
+        for tokens, frequency in sequences.items():
+            for pair in zip(tokens, tokens[1:]):
+                stats[pair] += frequency
 
-            local_merge = []
-            i = 0
-            while i < len(tokens) - 1:
-                if tokens[i] == pair[0] and tokens[i + 1] == pair[1]:
-                    local_merge.append(new_idx)
-                    i += 2
-                else:
-                    local_merge.append(tokens[i])
-                    i += 1
-
-            #the fallback for the last token
-            if i == len(tokens) - 1:
-                local_merge.append(tokens[i])
-
-            merged_tokens.append(local_merge)
-
-        return merged_tokens
-
-    
-    def _get_stats(self, merge_candidates):
-        stats = {}
-        for tokens in merge_candidates:
-                for f, s in zip(tokens, tokens[1:]):
-                    stats[(f, s)] = stats.get((f, s), 0) + 1
         return stats
 
+    def _merge_weighted(self, sequences, pair, new_idx):
+        merged_sequences = Counter()
+
+        for tokens, frequency in sequences.items():
+            new_tokens = []
+            i = 0
+
+            while i < len(tokens):
+                if (
+                    i < len(tokens) - 1
+                    and tokens[i] == pair[0]
+                    and tokens[i + 1] == pair[1]
+                ):
+                    new_tokens.append(new_idx)
+                    i += 2
+                else:
+                    new_tokens.append(tokens[i])
+                    i += 1
+
+            merged_sequences[tuple(new_tokens)] += frequency
+
+        return merged_sequences
+
+
+
     def _raw_tokenize(self, text):
-        return [self.base_vocab[char] for char in text]
+        tokens = []
+
+        for piece in self.pattern.finditer(text):
+            value = piece.group()
+
+            if value in self.special_tokens:
+                tokens.append(self.base_vocab[value])
+            else:
+                for char in value:
+                    if not char in self.base_vocab:
+                        tokens.append(self.base_vocab["<unk>"])
+                    else:
+                        tokens.append(self.base_vocab[char])
+        return tokens
 
     
     def train(self, input_dataset):
-        self.trained = True
-         #set the baseline vocab for our unicode level BPE
-        self.base_vocab = {char : pos for pos, char in  enumerate(sorted(list(set(list(input_dataset)))))}
-        self.vocab = {pos : char for char,  pos in self.base_vocab.items()}
-        
-        #raw tokens before any merging
-        tokens = [self._raw_tokenize(data.group()) for data in self.pattern.finditer(input_dataset)]
-        total_merges = self.vocab_size - len(self.base_vocab)
+
+        if self.trained:
+            raise ValueError("Tokenizer already trained.")
+
+        if self.vocab_size <= len(self.special_tokens):
+            raise ValueError("Vocabulary size is too small.")
+
+        # 1. Initialize base vocabulary
+        self.base_vocab = {
+            special: i
+            for i, special in enumerate(self.special_tokens)
+        }
+
+        for char in sorted(set(input_dataset)):
+            if char not in self.base_vocab:
+                self.base_vocab[char] = len(self.base_vocab)
+
+        self.vocab = {
+            idx: token
+            for token, idx in self.base_vocab.items()
+        }
+
+        # 2. Build weighted pre-tokenized sequences
+        sequences = Counter()
+
+        for match in self.pattern.finditer(input_dataset):
+            tokens = tuple(self._raw_tokenize(match.group()))
+            sequences[tokens] += 1
+
+        # 3. Learn merges
+        total_merges = self.vocab_size - len(self.vocab)
 
         for i in range(total_merges):
-            
-            stats = self._get_stats(tokens)
+
+            stats = self._get_stats(sequences)
+
+            if not stats:
+                break
+
             max_pair = max(stats, key=stats.get)
 
-            new_idx = len(self.base_vocab) + i
-            print(new_idx)
-            tokens = self._merge(tokens, max_pair, new_idx)
+            new_idx = len(self.vocab)
+
+            sequences = self._merge_weighted(
+                sequences,
+                max_pair,
+                new_idx
+            )
+
             first, second = max_pair
-            #vocabulary registry
-            self.vocab[new_idx] = self.vocab[first] + self.vocab[second]
+
+            self.vocab[new_idx] = (
+                self.vocab[first] + self.vocab[second]
+            )
+
             self.merges[max_pair] = new_idx
-            print(f"{i}: ({first}, {second}) -> {new_idx} ")
-        
+
+            if i % 100 == 0:
+                print(
+                    f"Merge {i}: {max_pair} -> {new_idx}, "
+                    f"frequency={stats[max_pair]}"
+                )
+
+        self.trained = True
+            
 
     def save(self, path):
         data = {
@@ -172,25 +231,172 @@ class Tokenizer:
         return tokenizer
     
     def encode(self, text):
-        #check any charachter that is not in the base vocabulary and raise ValueError
-        for char in text:
-            if char not in self.base_vocab:
-                raise ValueError("can't take characters beside the base vocabulary as an input for the tokenizer")
-            
-        tokens = [self._raw_tokenize(data.group()) for data in self.pattern.finditer(text)]
-        stats = self._get_stats(tokens)
-        stats_sorted =  sorted(stats, key=lambda pair : self.merges.get(pair, float("inf")))
-
-        for pair in stats_sorted:
-            if pair in self.merges:
-                tokens = self._merge(tokens, pair, self.merges[pair])
-        #flattening the tokens
-        tokens = [token for candidates in tokens for token in candidates]
-        return tokens
-
+        fast_encoder = FastBPEEncoder(self.merges)
+        return fast_encoder.encode(text, self.pattern, self._raw_tokenize)
+    
+    
     def decode(self, token_ids):
         text = "".join([self.vocab[token] for token in token_ids])
         return text
 
 
-    
+class FastBPEEncoder:
+    def __init__(self, merges):
+        """
+        merges:
+            Dictionary mapping (left_id, right_id) -> new_token_id.
+
+        Assumption:
+            New token IDs increase in the order merges were learned.
+            Therefore, smaller new IDs have higher priority.
+        """
+        self.merges = merges
+
+    def encode_piece(self, tokens):
+        """
+        Encode one pre-tokenized sequence using:
+        - Indexed doubly linked list
+        - Min-heap
+        """
+
+        n = len(tokens)
+
+        if n <= 1:
+            return list(tokens)
+
+        # -------------------------------------------------
+        # 1. Initialize indexed doubly linked list
+        # -------------------------------------------------
+
+        values = list(tokens)
+
+        prev = [i - 1 for i in range(n)]
+        next_ = [i + 1 for i in range(n)]
+
+        prev[0] = -1
+        next_[-1] = -1
+
+        alive = [True] * n
+        head = 0
+
+        # -------------------------------------------------
+        # 2. Initialize min-heap
+        # -------------------------------------------------
+
+        heap = []
+
+        for i in range(n - 1):
+            pair = (values[i], values[next_[i]])
+            rank = self.merges.get(pair)
+            if rank is not None:
+                heapq.heappush(heap, (rank, i))
+
+        # -------------------------------------------------
+        # 3. Process merges
+        # -------------------------------------------------
+
+        while heap:
+            rank, left = heapq.heappop(heap)
+
+            # Check whether left node is still alive
+            if not alive[left]:
+                continue
+
+            right = next_[left]
+
+            # No right neighbor
+            if right == -1:
+                continue
+
+            # Check whether right node is alive
+            if not alive[right]:
+                continue
+
+            # Validate candidate
+            pair = (values[left], values[right])
+
+            if self.merges.get(pair) != rank:
+                continue
+
+            # ---------------------------------------------
+            # 4. Merge right into left
+            # ---------------------------------------------
+
+            values[left] = rank
+            after = next_[right]
+            next_[left] = after
+
+            if after != -1:
+                prev[after] = left
+
+            alive[right] = False
+            # ---------------------------------------------
+            # 5. Check newly created left pair
+            # ---------------------------------------------
+            before = prev[left]
+
+            if before != -1:
+
+                new_pair = (values[before], values[left])
+
+                new_rank = self.merges.get(new_pair)
+
+                if new_rank is not None:
+                    heapq.heappush(
+                        heap,
+                        (new_rank, before)
+                    )
+
+            # ---------------------------------------------
+            # 6. Check newly created right pair
+            # ---------------------------------------------
+
+            after = next_[left]
+
+            if after != -1:
+
+                new_pair = (values[left], values[after])
+
+                new_rank = self.merges.get(new_pair)
+
+                if new_rank is not None:
+                    heapq.heappush(
+                        heap,
+                        (new_rank, left)
+                    )
+
+        # -------------------------------------------------
+        # 7. Reconstruct final token sequence
+        # -------------------------------------------------
+
+        result = []
+
+        current = head
+        
+        while current != -1:
+            result.append(values[current])
+            current = next_[current]
+
+        return result
+
+    def encode(self, text, pattern, raw_tokenize):
+        """
+        Encode complete text.
+
+        pattern:
+            Your pre-tokenization regex.
+
+        raw_tokenize:
+            Your existing _raw_tokenize method.
+        """
+        result = []
+
+        for match in pattern.finditer(text):
+
+            piece = match.group()
+
+            tokens = raw_tokenize(piece)
+
+            result.extend(self.encode_piece(tokens))
+
+        return result

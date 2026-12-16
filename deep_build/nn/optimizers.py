@@ -103,10 +103,11 @@ class Adam(Optimizer):
                 state["m_buffer"] = m_buffer
                 state["v_buffer"] = v_buffer
 
+                #applying bias-correction since EMA starts at 0
                 m_hat = m_buffer / (1 - betas[0] ** t)
                 v_hat = v_buffer / (1 - betas[1] ** t)
                 
-                param.data += (-lr * m_hat / (np.sqrt(v_hat) + eps))
+                param.data += (-lr / (np.sqrt(v_hat) + eps) * m_hat)
 
     def zero_grad(self):
         for group in self.param_groups:
@@ -148,7 +149,8 @@ class AdamW(Adam):
                 state["m_buffer"] = m_buffer
                 state["v_buffer"] = v_buffer
 
+                #the bias correction
                 m_hat = m_buffer / (1 - betas[0] ** t)
                 v_hat = v_buffer / (1 - betas[1] ** t)
                 
-                param.data += (-lr * m_hat / (np.sqrt(v_hat) + eps)) - (lr * weight_decay * param.data)
+                param.data = (1 - lr * weight_decay) * param.data  - (lr / (np.sqrt(v_hat) + eps)) * m_hat
