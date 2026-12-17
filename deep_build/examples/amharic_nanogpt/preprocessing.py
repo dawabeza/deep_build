@@ -30,9 +30,6 @@ def extract_text(input_file, output_file):
 
 
 
-import re
-
-
 def filter_amharic(text):
 
     # Temporarily protect the special token

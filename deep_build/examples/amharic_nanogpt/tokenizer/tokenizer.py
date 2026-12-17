@@ -97,6 +97,11 @@ class Tokenizer:
         if self.vocab_size <= len(self.special_tokens):
             raise ValueError("Vocabulary size is too small.")
 
+        self.base_vocab = {}
+        self.vocab = {}
+        self.merges = {}
+        self.inverse_vocab = {}
+
         # 1. Initialize base vocabulary
         self.base_vocab = {
             special: i
@@ -152,8 +157,18 @@ class Tokenizer:
                     f"Merge {i}: {max_pair} -> {new_idx}, "
                     f"frequency={stats[max_pair]}"
                 )
+        assert len(self.vocab) == self.vocab_size
+
+        #checking bugs of tokenization!
+
+        assert len(self.merges) == (
+            len(self.vocab) - len(self.base_vocab)
+        )
+
+        assert len(set(self.merges.values())) == len(self.merges)
 
         self.trained = True
+
             
 
     def save(self, path):
@@ -227,6 +242,8 @@ class Tokenizer:
             tuple(item["pair"]): item["new_id"]
             for item in data["merges"]
         }
+
+        tokenizer.trained = True
 
         return tokenizer
     
