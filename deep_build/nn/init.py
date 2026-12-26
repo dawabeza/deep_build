@@ -1,8 +1,6 @@
 from deep_build.tensor import Tensor
 import numpy as np
-
-
-
+import deep_build.nn as nn
 
 rng = np.random.default_rng(42)
 np.random.seed(42)
@@ -98,7 +96,6 @@ def kaiming_normal_(tensor, gain=1.0, mode="fan_in", non_linearity=None, random_
         std = gain * np.sqrt(1.0 / fan_out)
 
     tensor.data[:] = rng.normal(0.0, std, tensor.shape())
-    
 
 
 

@@ -23,6 +23,11 @@ class Tensor:
     def ndim(self):
         return self.data.ndim
 
+    def item(self):
+        if self.shape() != ():
+            raise ValueError("can't call item() on dimensions other than 0")
+        return self.data.item()
+
     def __neg__(self):
         from deep_build.ops.arithmetic import Negation
         return Negation(self).forward()

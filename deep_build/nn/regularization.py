@@ -15,5 +15,6 @@ class Dropout(Module):
         if not self.training:
             return x
         self.mask = np.random.binomial(1, 1 - self.p, size=x.shape()) / (1 - self.p)
-        return x * Tensor(self.mask)
+        self.out = x * Tensor(self.mask)
+        return self.out
 

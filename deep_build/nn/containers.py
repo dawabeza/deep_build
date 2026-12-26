@@ -75,6 +75,7 @@ class Sequential(Module):
     def forward(self, x):
         for module in self._modules.values():
             x = module(x)
+        self.out = x
         return x
     
     def __len__(self):

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 
+
 @dataclass
 class ModelConfig:
     # Vocabulary and sequence
@@ -9,8 +10,8 @@ class ModelConfig:
     block_size: int = 256
 
     # Transformer architecture
-    n_layer: int = 4
-    n_head: int = 4
+    n_layer: int = 6
+    n_head: int = 8
     n_embed: int = 256
 
     # Regularization
@@ -28,12 +29,14 @@ class ModelConfig:
 @dataclass
 class TrainingConfig:
     # Batch settings
-    batch_size: int = 8
-    max_iters: int = 5000
+    batch_size: int = 4
+    max_iters: int = 20_000
 
     # Evaluation
-    eval_interval: int = 250
-    eval_iters: int = 50
+    eval_interval: int = 300
+    eval_iters: int = 100
+    log_interval: int = 1
+    sample_tokens_len : int = 50
 
     # Optimizer
     learning_rate: float = 3e-4
@@ -44,7 +47,7 @@ class TrainingConfig:
 
     # Reproducibility
     seed: int = 42
-
+    
     # DataLoader
     shuffle: bool = True
     drop_last: bool = True

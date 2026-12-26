@@ -27,7 +27,8 @@ class LayerNorm(Module):
         x_norm = (x - mean) / ((var + self.eps) ** 0.5)
         
         # Scale and shift
-        return self.weight * x_norm + self.bias
+        self.out = self.weight * x_norm + self.bias
+        return self.out
 
 
 class BatchNorm1d(Module):

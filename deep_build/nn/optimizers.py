@@ -5,12 +5,95 @@ import numpy as np
 class Optimizer:
     def __init__(self, param_groups):
         self.param_groups = param_groups
+
+    def state_dict(self, named_parameters):
+        name_by_id = {
+            id(param): name
+            for name, param in named_parameters
+        }
+
+        saved_state = {}
+
+        for param_id, param_state in self.state.items():
+            if param_id not in name_by_id:
+                raise ValueError(
+                    f"Optimizer state belongs to an unknown parameter: {param_id}"
+                )
+
+            name = name_by_id[param_id]
+
+            saved_state[name] = {
+                key: (
+                    value.copy()
+                    if isinstance(value, np.ndarray)
+                    else value
+                )
+                for key, value in param_state.items()
+            }
+
+
+        #here the model don't have a responsibility to store the  parameter group params attribute. it is upto the user to do this
+        return {
+            "state": saved_state,
+            "param_groups": [
+                {
+                    key: (
+                        value.copy()
+                        if isinstance(value, (list, dict))
+                        else value
+                    )
+
+                    for key, value in group.items() 
+                    if key != "params"
+                }
+
+                for group in self.param_groups
+            ]
+        }
+
+    
+    def load_state_dict(self, state_dict, named_parameters):
+        param_by_name = {
+            name: param
+            for name, param in named_parameters
+        }
+
+        # Restore parameter states using the new parameter IDs
+        self.state = {}
+
+        for name, param_state in state_dict["state"].items():
+            if name not in param_by_name:
+                raise ValueError(f"Unknown parameter: {name}")
+
+            param = param_by_name[name]
+
+            self.state[id(param)] = {
+                key: (
+                    value.copy()
+                    if isinstance(value, np.ndarray)
+                    else value
+                )
+                for key, value in param_state.items()
+            }
+
+        # Restore optimizer parameter groups
+        saved_groups = state_dict["param_groups"]
+
+        if len(saved_groups) != len(self.param_groups):
+            raise ValueError("Number of parameter groups does not match.")
+
+        for current, saved in zip(self.param_groups, saved_groups):
+            for key, value in saved.items():
+                current[key] = value
     
     def step(self):
         raise NotImplementedError
     
     def zero_grad(self):
         raise NotImplementedError
+
+
+
 
 class SGD(Optimizer):
     def __init__(self, param_groups, lr=0.001, momentum=0.0, weight_decay=0.0, nesterov=False, dampening=0.0):
@@ -23,6 +106,9 @@ class SGD(Optimizer):
             param_group.setdefault("dampening", dampening)
           
         self.state = {}
+
+    def state_dict(self):
+        return self.state
     
     def step(self):
         for group in self.param_groups:

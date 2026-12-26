@@ -4,9 +4,11 @@ from deep_build.nn.linear import Linear
 from deep_build.nn.normalization import LayerNorm
 from deep_build.nn.containers import Sequential
 from deep_build.nn.embedding import Embedding
+from deep_build.nn.linear import Linear
 from deep_build.tensor import Tensor
 from deep_build.nn.activations import GELU
 from deep_build.nn.regularization import Dropout
+from deep_build.nn.init import zeros_, ones_, normal_
 from deep_build.autograd import no_grad
 from deep_build.nn.helper_functions import multinomial
 from deep_build.nn.helper_functions import top_k
@@ -100,7 +102,7 @@ class GPTModel(Module):
         self.wpe = Embedding(config.block_size, config.n_embed)
         self.h = Sequential([Block(config) for _ in range(config.n_layer)])
         self.ln_f = LayerNorm((config.n_embed,), config.layer_norm_eps)
-        self.embed_drop = Dropout(0.1)
+        self.embed_drop = Dropout(config.dropout)
 
     
     def forward(self, x):
@@ -126,8 +128,32 @@ class GPTLMHead(Module):
         self.config = config
         self.transformer = GPTModel(config)
         self.lm_head = Linear(config.n_embed, config.vocab_size, bias=False)
-        #weight tying!
-        self.lm_head.weight = self.transformer.wte.weight
+        self.lm_base = Linear(10, 10)
+
+        #model unconfidentialization
+        with no_grad():
+            self.lm_head.weight.data *= 0.01
+    
+    def _init_transformer(self,  std=0.02):
+        residual_std = std / np.sqrt(2 * self.config.n_layer)
+
+        for name, module in self.named_modules():
+
+            if isinstance(module, Linear):
+                weight_std = std
+
+                if name.endswith(
+                    ("attn.proj", "mlp.proj")
+                ):
+                    weight_std = residual_std
+
+                normal_(module.weight, mean=0.0, std=weight_std)
+
+                if module.bias is not None:
+                    zeros_(module.bias)
+
+            elif isinstance(module, Embedding):
+                normal_(module.weight, mean=0.0, std=std)
 
     
     def forward(self, x):
@@ -139,7 +165,6 @@ class GPTLMHead(Module):
     
     def generate(self, tokens, k=50, temperature=1.0, max_tokens=10):
         tokens = Tensor(np.expand_dims(np.array(tokens), 0))
-        print(tokens)
         with no_grad():
             for _ in range(max_tokens):
                 logits = self.forward(tokens)
