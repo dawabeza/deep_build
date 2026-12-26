@@ -114,6 +114,7 @@ weights/
 *.model
 
 # NumPy arrays and datasets
+datasets/
 *.npy
 *.npz
 *.npz
@@ -122,7 +123,7 @@ weights/
 *.parquet
 *.tfrecord
 *.tfrecords
-
+tokenizer.json
 # ==========================================
 # Training & Experiment Logs
 # ==========================================
