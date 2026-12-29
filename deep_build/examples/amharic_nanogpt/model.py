@@ -55,8 +55,7 @@ class CausalSelfAttention(Module):
         #project back to the residual stream
         out = self.proj(out)
         out = self.resid_dropout(out)
-        self.out = out
-        return self.out
+        return out
 
 class FeedForward(Module):
     def __init__(self, config):
@@ -74,8 +73,7 @@ class FeedForward(Module):
             self.resid_dropout
         ])(x)
 
-        self.out = x
-        return self.out
+        return x
 
 class Block(Module):
     def __init__(self, config):
@@ -90,8 +88,7 @@ class Block(Module):
     def forward(self, x):
         x = x + self.attn(self.ln_1(x))
         x = x + self.mlp(self.ln_2(x))
-        self.out = x
-        return self.out
+        return x
 
 
 class GPTModel(Module):
@@ -119,8 +116,7 @@ class GPTModel(Module):
             self.ln_f
         ])(x)
 
-        self.out = x
-        return self.out
+        return x
 
 class GPTLMHead(Module):
     def __init__(self, config):
@@ -128,8 +124,8 @@ class GPTLMHead(Module):
         self.config = config
         self.transformer = GPTModel(config)
         self.lm_head = Linear(config.n_embed, config.vocab_size, bias=False)
-        self.lm_base = Linear(10, 10)
 
+        self._init_transformer()
         #model unconfidentialization
         with no_grad():
             self.lm_head.weight.data *= 0.01
@@ -160,8 +156,7 @@ class GPTLMHead(Module):
         x = self.transformer(x)
         logits = self.lm_head(x)
 
-        self.out = logits
-        return self.out
+        return logits
     
     def generate(self, tokens, k=50, temperature=1.0, max_tokens=10):
         tokens = Tensor(np.expand_dims(np.array(tokens), 0))

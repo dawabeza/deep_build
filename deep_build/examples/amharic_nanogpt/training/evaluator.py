@@ -69,6 +69,6 @@ class Evaluator:
                 self.model.eval()
 
         return {
-            "train_loss": train_loss,
+            "train_loss":  train_loss,
             "val_loss": val_loss,
         }

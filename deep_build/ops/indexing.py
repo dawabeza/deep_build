@@ -34,6 +34,6 @@ def set_item(tensor, index, value):
         raise  RuntimeError("can't modify a tensor which requires a gradient inplace")
     
     if isinstance(value, (Tensor)):
-        tensor.data[index] = value.data
+        tensor.data[index] = value.data.astype(np.float64)
     else:
-        tensor.data[index] = value
+        tensor.data[index] = value.astype(np.float64)

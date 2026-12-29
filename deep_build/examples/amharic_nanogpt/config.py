@@ -7,12 +7,12 @@ from dataclasses import dataclass
 class ModelConfig:
     # Vocabulary and sequence
     vocab_size: int = 8000
-    block_size: int = 256
+    block_size: int = 128
 
     # Transformer architecture
-    n_layer: int = 6
+    n_layer: int = 4
     n_head: int = 8
-    n_embed: int = 256
+    n_embed: int = 128
 
     # Regularization
     dropout: float = 0.1
@@ -29,12 +29,12 @@ class ModelConfig:
 @dataclass
 class TrainingConfig:
     # Batch settings
-    batch_size: int = 4
-    max_iters: int = 20_000
+    batch_size: int = 8
+    max_iters: int = 40_000
 
     # Evaluation
-    eval_interval: int = 300
-    eval_iters: int = 100
+    eval_interval: int = 250
+    eval_iters: int = 50
     log_interval: int = 1
     sample_tokens_len : int = 50
 

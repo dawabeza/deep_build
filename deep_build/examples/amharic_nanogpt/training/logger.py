@@ -37,8 +37,8 @@ class Logger:
             self.writer.writeheader()
             self.file.flush()
 
-    def log_step(self, step, loss):
-        print(f"\nStep {step:5d} | Train Loss: {loss:.4f}")
+    def log_step(self, step, loss, memory_usage):
+        print(f"\nStep {step:5d} | Train Loss: {loss:.4f} | memory: {memory_usage}")
 
 
 

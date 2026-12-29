@@ -5,9 +5,13 @@ from graphviz import Digraph
 class Tensor:
     def __init__(self, data, _op=None, requires_grad=False):
         if isinstance(data, np.ndarray):
-            self.data = data
+            arr = np.asarray(data)
+            if np.issubdtype(arr.dtype, np.floating):
+                arr = arr.astype(np.float64)
+            
+            self.data = arr
         else:
-            self.data = np.array(data, dtype=np.float64)
+            self.data = np.asarray(data).astype(np.float64)
             
         self._op = _op
         self.requires_grad = requires_grad

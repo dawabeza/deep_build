@@ -10,6 +10,4 @@ class Embedding(Module):
         self.weight = Parameter(np.random.randn(num_embeddings, embedding_dim))
     
     def forward(self, x):
-        x = self.weight[x]
-        self.out = x
-        return self.out
+        return self.weight[x]
